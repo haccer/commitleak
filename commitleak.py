@@ -48,7 +48,7 @@ def get(url, raw=False):
             body = resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            raise Error("not found on GitHub")
+            raise Error("commit not found (it may be in a private repo)" if raw else "no GitHub account by that name")
         if e.code in (403, 429):
             raise Error("GitHub's rate limit is used up; wait a bit or set GITHUB_TOKEN")
         if e.code == 409:
@@ -59,20 +59,31 @@ def get(url, raw=False):
     return body if raw else json.loads(body)
 
 
+class Nothing(Exception):
+    """Nothing public to check. Not an error: the account just has no public commits."""
+
+
 def latest_commit(user):
-    """Request 1: the user's most recently pushed repo that isn't a fork. Request 2: their latest commit in it."""
+    """Request 1: the user's repos, newest push first. Request 2: their latest commit in the newest one
+    that isn't a fork. If that repo has no commits by them, try the next one, up to 3 repos."""
     repos = get(f"{API}/users/{user}/repos?type=owner&sort=pushed&per_page=30")
+    if repos and repos[0]["owner"]["type"] == "Organization":
+        raise Nothing(f"{user} is an organization. Check a person's account, or a commit link.")
+    if not repos:
+        raise Nothing(f"{user} has no public repos, so there are no public commits to check. "
+                      "Commits in private repos can't be seen by anyone else.")
     own = [r for r in repos if not r["fork"]]
     if not own:
-        raise Error(f"{user} has no public repos of their own (forks are skipped)")
-    repo = own[0]["full_name"]
-    commits = get(f"{API}/repos/{repo}/commits?author={user}&per_page=1")
-    if not commits:
-        raise Error(f"no commits by {user} in {repo}, their latest repo")
-    c = commits[0]
-    a = c["commit"]["author"]
-    return {"name": a["name"], "email": a["email"], "date": a["date"][:10],
-            "patch": f"https://github.com/{repo}/commit/{c['sha']}.patch"}
+        raise Nothing(f"{user} only has forked repos, so there are no commits of their own to check.")
+    for r in own[:3]:
+        commits = get(f"{API}/repos/{r['full_name']}/commits?author={user}&per_page=1")
+        if commits:
+            c = commits[0]
+            a = c["commit"]["author"]
+            return {"name": a["name"], "email": a["email"] or "", "date": a["date"][:10],
+                    "patch": f"https://github.com/{r['full_name']}/commit/{c['sha']}.patch"}
+    raise Nothing(f"No commits linked to {user} in their latest repos. "
+                  "Their commits may use an email that isn't on their GitHub account.")
 
 
 def commit_from_url(url):
@@ -99,6 +110,12 @@ def main():
             c = commit_from_url(target)
         else:
             c = latest_commit(target.replace("https://github.com/", "").lstrip("@").strip("/"))
+    except Nothing as e:
+        if "--json" in sys.argv:
+            print(json.dumps({"exposed": None, "reason": str(e)}, indent=2))
+        else:
+            print(e)
+        return
     except Error as e:
         sys.exit(f"commitleak: {e}")
     except KeyboardInterrupt:

@@ -27,7 +27,9 @@ python3 commitleak.py https://github.com/<owner>/<repo>/commit/<sha>
 
 Add `--json` for machine-readable output.
 
-It makes two requests at most: your most recently pushed repo (forks are skipped), then your latest commit in it. A commit link takes one.
+It usually makes two requests: your most recently pushed repo (forks are skipped), then your latest commit in it. If that repo has no commits by you, it tries your next repo, up to three. A commit link takes one request.
+
+If there's nothing public to check, it says so: an account with no public repos (commits in private repos can't be seen by anyone else), one with only forks, an organization, or commits that use an email not on the account.
 
 ## Hide your email
 
