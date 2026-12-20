@@ -4,7 +4,10 @@
   python3 commitleak.py <username>      check the latest commit on your latest repo
   python3 commitleak.py <commit-url>    check one commit
 
-Two requests at most. Standard library only, Python 3.8+.
+  -s, --silent    print only the email address found, nothing else
+  --json          print the result as JSON
+
+Usually two requests. Standard library only, Python 3.8+.
 """
 
 import json
@@ -99,7 +102,9 @@ def commit_from_url(url):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--json"]
+    flags = {"-s", "--silent", "--json"}
+    args = [a for a in sys.argv[1:] if a not in flags]
+    silent = "-s" in sys.argv or "--silent" in sys.argv
     if len(args) != 1 or args[0] in ("-h", "--help"):
         print(__doc__.strip())
         sys.exit(0 if args and args[0] in ("-h", "--help") else 2)
@@ -111,15 +116,23 @@ def main():
         else:
             c = latest_commit(target.replace("https://github.com/", "").lstrip("@").strip("/"))
     except Nothing as e:
+        if silent:
+            sys.exit(1)  # no email found: print nothing
         if "--json" in sys.argv:
             print(json.dumps({"exposed": None, "reason": str(e)}, indent=2))
         else:
             print(e)
         return
     except Error as e:
-        sys.exit(f"commitleak: {e}")
+        sys.exit(1 if silent else f"commitleak: {e}")
     except KeyboardInterrupt:
         sys.exit(130)
+
+    if silent:
+        if not c["email"]:
+            sys.exit(1)
+        print(c["email"])
+        return
 
     private = c["email"].lower().endswith("@users.noreply.github.com")
     if "--json" in sys.argv:

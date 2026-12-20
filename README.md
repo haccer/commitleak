@@ -25,6 +25,12 @@ Check one commit instead:
 python3 commitleak.py https://github.com/<owner>/<repo>/commit/<sha>
 ```
 
+Add `-s` (or `--silent`) to print only the email address, nothing else. When no email is found it prints nothing and exits with 1, so it drops straight into scripts:
+
+```bash
+python3 commitleak.py -s <username>
+```
+
 Add `--json` for machine-readable output.
 
 It usually makes two requests: your most recently pushed repo (forks are skipped), then your latest commit in it. If that repo has no commits by you, it tries your next repo, up to three. A commit link takes one request.
