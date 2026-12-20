@@ -2,7 +2,7 @@
 
 Your GitHub account might be exposing your email address.
 
-Add `.patch` to the end of any commit link on GitHub and the commit's author email is right there in the `From:` line. commitleak checks your public commits and tells you which email addresses they expose, and how to hide yours.
+Add `.patch` to the end of any commit link on GitHub and the author's email is right there in the `From:` line. commitleak checks the latest commit on your latest repo and tells you in about a second whether your email is out there, and how to hide it.
 
 ## Run it
 
@@ -14,38 +14,20 @@ python3 commitleak.py <your-username>
 ```
 
 ```
-commitleak you: 12 repos, 340 commits checked
-
-EXPOSED  you@example.com
-         41 commits, Mar 2021 to Nov 2026, in you/project and 4 more
-         as Your Name
-private  12345678+you@users.noreply.github.com
-         299 commits, Dec 2023 to Dec 2026, in you/project and 9 more
-         as you
-
-1 of 2 addresses is public. Anyone can read it by adding .patch to one of your commit links.
+https://github.com/you/project/commit/1a2b3c4d.patch
+From: Your Name <you@example.com>
+EXPOSED. Anyone can see this email by adding .patch to a commit link.
 ```
 
-Check what a single commit reveals:
+Check one commit instead:
 
 ```bash
 python3 commitleak.py https://github.com/<owner>/<repo>/commit/<sha>
 ```
 
-## Options
+Add `--json` for machine-readable output.
 
-| Option | What it does |
-| --- | --- |
-| `--repos N` | How many of your most recently pushed repos to check (default 50) |
-| `--commits N` | How many of your latest commits to check in each repo (default 100) |
-| `--forks` | Also check repos you forked |
-| `--json` | Print the results as JSON |
-
-GitHub allows 60 requests an hour without a token. Set `GITHUB_TOKEN` to raise that to 5,000:
-
-```bash
-GITHUB_TOKEN=<your token> python3 commitleak.py <your-username>
-```
+It makes two requests at most: your most recently pushed repo, then your latest commit in it. A commit link takes one.
 
 ## Hide your email
 
@@ -56,7 +38,7 @@ GITHUB_TOKEN=<your token> python3 commitleak.py <your-username>
 git config --global user.email "<your noreply address>"
 ```
 
-Commits you already pushed keep the address they were made with.
+Commits you already pushed keep the email they were made with.
 
 ## License
 
