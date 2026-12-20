@@ -60,11 +60,12 @@ def get(url, raw=False):
 
 
 def latest_commit(user):
-    """Request 1: the user's most recently pushed repo. Request 2: their latest commit in it."""
-    repos = get(f"{API}/users/{user}/repos?sort=pushed&per_page=1")
-    if not repos:
-        raise Error(f"{user} has no public repos")
-    repo = repos[0]["full_name"]
+    """Request 1: the user's most recently pushed repo that isn't a fork. Request 2: their latest commit in it."""
+    repos = get(f"{API}/users/{user}/repos?type=owner&sort=pushed&per_page=30")
+    own = [r for r in repos if not r["fork"]]
+    if not own:
+        raise Error(f"{user} has no public repos of their own (forks are skipped)")
+    repo = own[0]["full_name"]
     commits = get(f"{API}/repos/{repo}/commits?author={user}&per_page=1")
     if not commits:
         raise Error(f"no commits by {user} in {repo}, their latest repo")

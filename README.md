@@ -27,7 +27,7 @@ python3 commitleak.py https://github.com/<owner>/<repo>/commit/<sha>
 
 Add `--json` for machine-readable output.
 
-It makes two requests at most: your most recently pushed repo, then your latest commit in it. A commit link takes one.
+It makes two requests at most: your most recently pushed repo (forks are skipped), then your latest commit in it. A commit link takes one.
 
 ## Hide your email
 
